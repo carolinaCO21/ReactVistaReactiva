@@ -1,0 +1,46 @@
+npm install
+
+npm install expo
+
+npm install inversify reflect-metadata
+
+Instalamos las siguientes  dependencias:
+npm install --save-dev @babel/plugin-proposal-decorators
+
+npm install --save-dev @types/reflect-metadata @babel/plugin-proposal-decorators
+npm install --save-dev @babel/plugin-proposal-class-properties
+
+
+npm install --save-dev babel-plugin-transform-typescript-metadata
+
+npm install --save-dev @types/inversify
+
+
+ npm install @react-native-community/datetimepicker@8.4.4 expo-router@6.0.22
+run:
+
+npx expo start --tunnel
+
+
+CREAR UN NUEVO PROYECTO
+
+npx create-expo-app@latest nombreAPP
+
+reset: 
+npm run reset-project
+
+¡Excelente! El problema era una combinación de factores:
+
+Causa principal del error "Cannot assign to read-only property 'NONE'"
+Conflicto de plugins de Babel: Tenías @babel/plugin-proposal-class-properties con loose: true, que entraba en conflicto con otros plugins internos de Expo que usan loose: false. Babel requiere que todos los plugins relacionados con clases usen el mismo modo.
+
+Configuraciones experimentales:
+
+reactCompiler: true - El React Compiler congela objetos automáticamente
+newArchEnabled: true - La Nueva Arquitectura de React Native tiene comportamientos diferentes con objetos
+Solución aplicada
+Archivo	Cambio
+babel.config.js	Eliminado @babel/plugin-proposal-class-properties (deprecated y conflictivo)
+app.json	reactCompiler: false, newArchEnabled: false, typedRoutes: false
+metro.config.js	Creado archivo de configuración de Metro
+El plugin @babel/plugin-proposal-class-properties ya está incluido en babel-preset-expo, así que no necesitas agregarlo manualmente. Al quitarlo, se eliminó el conflicto de modos loose.

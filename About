@@ -1,0 +1,76 @@
+
+MVC VS MVVM
+
+
+EL ViewModel actúa como fachada de estado y acciones para la vista, sin manejar navegación ni rutas.
+El ViewModel solo expone datos reactivos y deja a la vista la responsabilidad de presentarlos.
+
+ El controller clásico (MVC) sí orquesta flujo completo y decide qué vista renderizar; 
+
+-----------------------------------------------------------------------------------------------------------
+Patrones de ViewModel en el proyecto:
+1. Custom Hooks (PersonaViewModel y DepartamentoViewModel)
+PersonaViewModel.ts y DepartamentoViewModel.ts se exportan directamente como custom hooks (usePersonaViewModel, useDepartamentoViewModel)
+Son funciones que devuelven estado y métodos
+Se usan directamente en las vistas llamando al hook
+2. Clase + Hook Wrapper (AdivinaDepartamentoViewModel)
+AdivinaDepartamentoViewModel.ts es una clase (AdivinaDepartamentoViewModel) con métodos de lógica de negocio
+Tiene un hook wrapper (useAdivinaDepartamentoViewModel) que instancia la clase y gestiona el estado de React
+La clase maneja la lógica compleja (colores, generación de semillas, verificación de aciertos)
+¿Por qué esta diferencia?
+AdivinaDepartamentoViewModel usa una clase porque:
+
+Necesita funciones auxiliares privadas (hashCode, hslToHex, seededRandom, etc.)
+La lógica es más compleja (generación de colores, algoritmos de shuffle)
+Separa la lógica de negocio (clase) del estado de React (hook)
+PersonaViewModel y DepartamentoViewModel son solo hooks porque:
+
+Son operaciones CRUD simples y directas
+No necesitan métodos auxiliares privados
+La lógica es principalmente orquestar llamadas a Use Cases
+Ambos enfoques son válidos y el proyecto los usa según la complejidad de cada caso.
+
+-------------------------------------------------------------------------------------------------------
+
+
+
+Adivina solo vive en una pantalla. Cada montaje que use useAdivinaDepartamentoViewModel en src/presentation/views/AdivinaDepartamentoScreen.tsx crea su propio estado interno; no hay sharing de UI entre pantallas, solo coincidencia en que todos consultan el mismo caso de uso del container
+
+La instancia nace dentro de useAdivinaDepartamentoViewModel gracias a React.useMemo en src/presentation/viewmodels/AdivinaDepartamentoViewModel.ts: React.useMemo(() => new AdivinaDepartamentoViewModel(), []);. Ese arreglo de dependencias vacío hace que React ejecute la fábrica solo en el primer render del componente que consume el hook. Mientras ese componente siga montado, React reutiliza la misma instancia; solo se crea otra si el componente se desmonta y vuelve a montarse (por ejemplo, al salir de la pantalla y regresar).
+
+Esto no es un singleton global: si abres la pantalla dos veces en paralelo (p. ej., renderizada dos veces en la jerarquía) cada render montará su propio hook y, con ello, su propia instancia. El patrón solo garantiza reutilización dentro del ciclo de vida del componente actual, evitando recrear la clase en cada render y preservando métodos y datos internos durante la sesión de juego.
+
+Cada pantalla que importe useAdivinaDepartamentoViewModel monta su propio hook. Si hay dos renders activos del mismo screen, cada render crea una instancia independiente mediante React.useMemo. React reusa la instancia solo mientras ese render específico siga montado. El view model se comparte dentro del mismo screen porque ese único render se re-renderiza múltiples veces, pero no cruza instancias entre montajes distintos ni entre otras pantallas; cada montaje obtiene su propio AdivinaDepartamentoViewModel.
+
+Cada llamada del hook usa la misma familia de casos de uso expuesta por src/di/Container.ts; allí los repositorios están enlazados como singletons (inSingletonScope), por lo que comparten la misma fuente de datos.
+El estado interno del view model vive solo mientras la pantalla está montada, pero las operaciones (inicializarJuego, verificarAciertos) delegan en container.adivinaDepartamentoUseCase para leer/escribir, de modo que todos los montajes consultan el mismo backend y obtienen datos coherentes.
+Si necesitas sincronizar estado UI entre montajes simultáneos, haría falta mover esa parte a un store global; el p
+
+Patrón actual solo comparte datos a través de los casos de uso, no mediante la instancia local.
+
+Mantener la sincronización mediante casos de uso o servicios compartidos es la práctica habitual en arquitecturas por capas: mantiene la lógica en la capa dominio/infraestructura y deja la instancia del view model como detalle local de UI. Solo cuando varias vistas deben compartir estado de presentación en tiempo real se introduce un store compartido (Redux, Zustand, Context, etc.); mientras no haya ese requisito, el patrón actual es el esperado en entornos profesionales.
+
+
+
+----------------------------------------------------------------------------------------------------------
+Para filtros en varias vistas si busca reactividad suele usarse un store central (Context, Zustand, Redux) que exponga criterios compartidos.
+
+ Si el filtro solo afecta a un listado concreto, basta con mantenerlo dentro del hook del propio listado como en
+
+Filtros compartidos: mueves solo el estado (criterio, opciones) a un store central; los VM consumen ese store para leer/escribir filtros y siguen manejando el resto de su lógica local.
+
+En este caso:
+ Filtro no reactivo:
+
+ loadPersonas,  filtran automáticamente las personas para mostrar solo mayores de 18 años, 
+ deletePersona bloquea eliminaciones en domingo devolviendo el mensaje de error correspondiente.
+
+
+
+
+-------------------------------------------------------------------------------------------------
+VM Singlenton cuando:
+
+Dashboards en tiempo real: widgets distintos que muestran métricas derivadas del mismo stream (websocket) necesitan un estado centralizado para distribuir actualizaciones sin duplicar suscripciones.
+Aplicaciones colaborativas: un canvas compartido o un chat requieren que todos los componentes vean la misma cola de eventos y presencia de usuarios; el store actúa como “fuente única de verdad” reactiva.
+ -------------------------------------------------------------------------------------------------
