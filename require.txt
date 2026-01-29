@@ -1,4 +1,4 @@
-npm install
+
 
 npm install expo
 
@@ -8,7 +8,7 @@ Instalamos las siguientes  dependencias:
 npm install --save-dev @babel/plugin-proposal-decorators
 
 npm install --save-dev @types/reflect-metadata @babel/plugin-proposal-decorators
-npm install --save-dev @babel/plugin-proposal-class-properties
+NO -> npm install --save-dev @babel/plugin-proposal-class-properties
 
 
 npm install --save-dev babel-plugin-transform-typescript-metadata
