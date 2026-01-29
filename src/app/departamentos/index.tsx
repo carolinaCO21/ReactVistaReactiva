@@ -1,27 +1,29 @@
 import { HeaderBackButton } from '@react-navigation/elements';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { observer } from 'mobx-react-lite';
 import React, { useCallback } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  BackHandler,
-  FlatList,
-  Platform,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    ActivityIndicator,
+    Alert,
+    BackHandler,
+    FlatList,
+    Platform,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useDepartamentoViewModel } from '../../di/useViewModel';
 import { Departamento } from '../../domain/models/Departamento';
-import { useDepartamentoViewModel } from '../../presentation/viewmodels/DepartamentoViewModel';
 import { createShadow } from '../../utils/shadowStyles';
 import { Toast } from '../../utils/Toast';
 import { useToast } from '../../utils/useToast';
 
-export default function DepartamentosScreen() {
+const DepartamentosScreen = observer(function DepartamentosScreen() {
   const router = useRouter();
-  const { departamentos, loading, error, loadDepartamentos, deleteDepartamento } = useDepartamentoViewModel();
+  const viewModel = useDepartamentoViewModel();
+  const { departamentos, loading, error } = viewModel;
   const [selectionMode, setSelectionMode] = React.useState(false);
   const [selectedIds, setSelectedIds] = React.useState<Set<number>>(new Set());
   const { toastVisible, toastMessage, toastType, showToast, hideToast } = useToast();
@@ -39,11 +41,11 @@ export default function DepartamentosScreen() {
     }, [router])
   );
 
-      useFocusEffect(
-      useCallback(() => {
-        loadDepartamentos();
-      }, [loadDepartamentos])
-    );
+  useFocusEffect(
+    useCallback(() => {
+      viewModel.loadDepartamentos();
+    }, [viewModel])
+  );
 
 
   const toggleSelection = (id: number) => {
@@ -73,7 +75,7 @@ export default function DepartamentosScreen() {
     const doDelete = async () => {
       try {
         for (const id of Array.from(selectedIds)) {
-          await deleteDepartamento(id);
+          await viewModel.deleteDepartamento(id);
         }
         showToast(`${count} ${plural} eliminado(s) correctamente`, 'success');
         cancelSelection();
@@ -218,7 +220,7 @@ export default function DepartamentosScreen() {
           {error && (
             <View style={styles.errorContainer}>
               <Text style={styles.error}>{error}</Text>
-              <TouchableOpacity onPress={loadDepartamentos} style={styles.retryButton}>
+              <TouchableOpacity onPress={() => viewModel.loadDepartamentos()} style={styles.retryButton}>
                 <Text style={styles.retryText}>Reintentar</Text>
               </TouchableOpacity>
             </View>
@@ -229,7 +231,7 @@ export default function DepartamentosScreen() {
             keyExtractor={(item) => item.id.toString()}
             contentContainerStyle={departamentos.length === 0 ? styles.emptyList : styles.list}
             refreshing={loading}
-            onRefresh={loadDepartamentos}
+            onRefresh={() => viewModel.loadDepartamentos()}
             ListEmptyComponent={
               !loading ? (
                 <View style={styles.emptyContainer}>
@@ -242,7 +244,7 @@ export default function DepartamentosScreen() {
       </SafeAreaView>
     </>
   );
-}
+});
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -408,3 +410,5 @@ const styles = StyleSheet.create({
     color: '#999',
   },
 });
+
+export default DepartamentosScreen;

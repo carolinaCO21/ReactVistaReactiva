@@ -2,19 +2,19 @@ import { HeaderBackButton } from '@react-navigation/elements';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
-  ActivityIndicator,
-  BackHandler,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    BackHandler,
+    Image,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { usePersonaViewModel } from '../../di/useViewModel';
 import { PersonaWithDepartamentoDto } from '../../domain/dtos/PersonaWithDepartamentoDto';
 import { Persona } from '../../domain/models/Persona';
-import { usePersonaViewModel } from '../../presentation/viewmodels/PersonaViewModel';
 import { createShadow } from '../../utils/shadowStyles';
 
 export default function PersonaDetailsPage() {
@@ -37,7 +37,7 @@ export default function PersonaDetailsPage() {
 
   const [persona, setPersona] = useState<PersonaWithDepartamentoDto | null>(null);
   const [loading, setLoading] = useState(true);
-  const { getPersonaById } = usePersonaViewModel();
+  const viewModel = usePersonaViewModel();
 
   useFocusEffect(
     useCallback(() => {
@@ -63,7 +63,7 @@ export default function PersonaDetailsPage() {
     
     setLoading(true);
     try {
-      const fullPersona = await getPersonaById(personaParam.id);
+      const fullPersona = await viewModel.getPersonaById(personaParam.id);
       setPersona(fullPersona);
     } catch {
       // Error loading

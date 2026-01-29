@@ -1,7 +1,10 @@
+import { injectable } from 'inversify';
+import 'reflect-metadata';
 import { Departamento } from '../../domain/models/Departamento';
 import { DepartamentoRepository } from '../../domain/repositories/DepartamentoRepository';
 import { apiDataSource } from '../datasources/ApiDataSource';
 
+@injectable()
 export class DepartamentoRepositoryImpl implements DepartamentoRepository {
   async getAll(): Promise<Departamento[]> {
     return await apiDataSource.getAllDepartamentos();

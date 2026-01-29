@@ -1,34 +1,53 @@
-import { useCallback, useState } from 'react';
-import { container } from '../../di/Container';
+import { inject, injectable } from 'inversify';
+import { makeAutoObservable, runInAction } from 'mobx';
+import 'reflect-metadata';
+import { TYPES } from '../../di/types';
 import { PersonaWithDepartamentoDto } from '../../domain/dtos/PersonaWithDepartamentoDto';
 import { Persona } from '../../domain/models/Persona';
+import { ICreatePersonaUseCase } from '../../domain/usecases/interfaces/ICreatePersonaUseCase';
+import { IDeletePersonaUseCase } from '../../domain/usecases/interfaces/IDeletePersonaUseCase';
+import { IGetAllPersonasUseCase } from '../../domain/usecases/interfaces/IGetAllPersonasUseCase';
+import { IGetDepartamentoByIdUseCase } from '../../domain/usecases/interfaces/IGetDepartamentoByIdUseCase';
+import { IGetPersonaWithDepartamentoUseCase } from '../../domain/usecases/interfaces/IGetPersonaWithDepartamentoUseCase';
+import { IUpdatePersonaUseCase } from '../../domain/usecases/interfaces/IUpdatePersonaUseCase';
 
 /**
- * Hook personalizado para gestión de Personas
- * Maneja estado de UI y coordina llamadas a Use Cases
+ * ViewModel para gestión de Personas
+ * Clase MobX reactiva con estado observable
  */
-export const usePersonaViewModel = () => {
-  const [personas, setPersonas] = useState<PersonaWithDepartamentoDto[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+@injectable()
+export class PersonaViewModel {
+  personas: PersonaWithDepartamentoDto[] = [];
+  loading = false;
+  error: string | null = null;
 
-  const loadPersonas = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  constructor(
+    @inject(TYPES.GetAllPersonasUseCase) private getAllPersonasUseCase: IGetAllPersonasUseCase,
+    @inject(TYPES.GetPersonaWithDepartamentoUseCase) private getPersonaWithDepartamentoUseCase: IGetPersonaWithDepartamentoUseCase,
+    @inject(TYPES.CreatePersonaUseCase) private createPersonaUseCase: ICreatePersonaUseCase,
+    @inject(TYPES.UpdatePersonaUseCase) private updatePersonaUseCase: IUpdatePersonaUseCase,
+    @inject(TYPES.DeletePersonaUseCase) private deletePersonaUseCase: IDeletePersonaUseCase,
+    @inject(TYPES.GetDepartamentoByIdUseCase) private getDepartamentoByIdUseCase: IGetDepartamentoByIdUseCase
+  ) {
+    makeAutoObservable(this);
+  }
+
+  async loadPersonas(): Promise<void> {
+    this.loading = true;
+    this.error = null;
     try {
-      const data = await container.getAllPersonasUseCase.execute();
+      const data = await this.getAllPersonasUseCase.execute();
       console.log('ViewModel received personas:', data.length);
       
       // Mapear a DTO con nombre de departamento
       const personasWithDepartamento: PersonaWithDepartamentoDto[] = [];
       
-      for (let i = 0; i < data.length; i++) {
-        const p = data[i];
+      for (const p of data) {
         let deptNombre: string | undefined = undefined;
         
         if (p.departamentoId) {
           try {
-            const dept = await container.getDepartamentoByIdUseCase.execute(p.departamentoId);
+            const dept = await this.getDepartamentoByIdUseCase.execute(p.departamentoId);
             deptNombre = dept.nombre;
           } catch {
             // Sin nombre de departamento
@@ -49,34 +68,37 @@ export const usePersonaViewModel = () => {
       }
       
       console.log('Setting personas state:', personasWithDepartamento.length);
-      setPersonas(personasWithDepartamento);
+      runInAction(() => {
+        this.personas = personasWithDepartamento;
+      });
     } catch (err) {
       console.log('Error loading personas:', err);
-      setError('Error al cargar personas');
-      setPersonas([]);
+      runInAction(() => {
+        this.error = 'Error al cargar personas';
+        this.personas = [];
+      });
     } finally {
-      setLoading(false);
+      runInAction(() => {
+        this.loading = false;
+      });
     }
-  }, []);
+  }
 
-  const getPersonaById = useCallback(async (id: number): Promise<PersonaWithDepartamentoDto> => {
+  async getPersonaById(id: number): Promise<PersonaWithDepartamentoDto> {
     try {
-      return await container.getPersonaWithDepartamentoUseCase.execute(id);
+      return await this.getPersonaWithDepartamentoUseCase.execute(id);
     } catch {
       throw new Error('Error al obtener persona');
     }
-  }, []);
+  }
 
-  const createPersona = useCallback(async (persona: Omit<Persona, 'id'>) => {
-    setLoading(true);
-    setError(null);
+  async createPersona(persona: Omit<Persona, 'id'>): Promise<PersonaWithDepartamentoDto> {
+    this.loading = true;
+    this.error = null;
     try {
-      const created = await container.createPersonaUseCase.execute(persona);
+      const created = await this.createPersonaUseCase.execute(persona);
+      const fullPersona = await this.getPersonaWithDepartamentoUseCase.execute(created.id);
       
-      // Obtener la persona completa con todos sus datos
-      const fullPersona = await container.getPersonaWithDepartamentoUseCase.execute(created.id);
-      
-      // Crear nuevo objeto para evitar readonly
       const newPersona: PersonaWithDepartamentoDto = {
         id: fullPersona.id,
         nombre: fullPersona.nombre,
@@ -89,90 +111,74 @@ export const usePersonaViewModel = () => {
         departamentoNombre: fullPersona.departamentoNombre,
       };
       
-      setPersonas(prev => {
-        const next: PersonaWithDepartamentoDto[] = [];
-        for (const p of prev) {
-          next.push(p);
-        }
-        next.push(newPersona);
-        return next;
+      runInAction(() => {
+        this.personas = [...this.personas, newPersona];
       });
       return newPersona;
     } catch {
-      setError('Error al crear persona');
+      runInAction(() => {
+        this.error = 'Error al crear persona';
+      });
       throw new Error('Error al crear persona');
     } finally {
-      setLoading(false);
+      runInAction(() => {
+        this.loading = false;
+      });
     }
-  }, []);
+  }
 
-  const updatePersona = useCallback(async (id: number, persona: Partial<Persona>) => {
-    setLoading(true);
-    setError(null);
+  async updatePersona(id: number, persona: Partial<Persona>): Promise<PersonaWithDepartamentoDto> {
+    this.loading = true;
+    this.error = null;
     try {
-      await container.updatePersonaUseCase.execute(id, persona);
-      // Obtener la persona actualizada completa con todos sus datos
-      const fullPersona = await container.getPersonaWithDepartamentoUseCase.execute(id);
-      setPersonas(prev => {
-        const next: PersonaWithDepartamentoDto[] = [];
-        for (const p of prev) {
-          if (p.id === id) {
-            next.push({
-              id: fullPersona.id,
-              nombre: fullPersona.nombre,
-              apellido: fullPersona.apellido,
-              fechaNacimiento: fullPersona.fechaNacimiento,
-              direccion: fullPersona.direccion,
-              telefono: fullPersona.telefono,
-              foto: fullPersona.foto,
-              departamentoId: fullPersona.departamentoId,
-              departamentoNombre: fullPersona.departamentoNombre,
-            });
-          } else {
-            next.push(p);
-          }
-        }
-        return next;
+      await this.updatePersonaUseCase.execute(id, persona);
+      const fullPersona = await this.getPersonaWithDepartamentoUseCase.execute(id);
+      
+      runInAction(() => {
+        this.personas = this.personas.map(p => 
+          p.id === id ? {
+            id: fullPersona.id,
+            nombre: fullPersona.nombre,
+            apellido: fullPersona.apellido,
+            fechaNacimiento: fullPersona.fechaNacimiento,
+            direccion: fullPersona.direccion,
+            telefono: fullPersona.telefono,
+            foto: fullPersona.foto,
+            departamentoId: fullPersona.departamentoId,
+            departamentoNombre: fullPersona.departamentoNombre,
+          } : p
+        );
       });
       return fullPersona;
     } catch {
-      setError('Error al actualizar persona');
+      runInAction(() => {
+        this.error = 'Error al actualizar persona';
+      });
       throw new Error('Error al actualizar persona');
     } finally {
-      setLoading(false);
+      runInAction(() => {
+        this.loading = false;
+      });
     }
-  }, []);
+  }
 
-  const deletePersona = useCallback(async (id: number) => {
-    setLoading(true);
-    setError(null);
+  async deletePersona(id: number): Promise<void> {
+    this.loading = true;
+    this.error = null;
     try {
-      await container.deletePersonaUseCase.execute(id);
-      setPersonas(prev => {
-        const next: PersonaWithDepartamentoDto[] = [];
-        for (const p of prev) {
-          if (p.id !== id) {
-            next.push(p);
-          }
-        }
-        return next;
+      await this.deletePersonaUseCase.execute(id);
+      runInAction(() => {
+        this.personas = this.personas.filter(p => p.id !== id);
       });
     } catch {
-      setError('Error al eliminar persona');
+      runInAction(() => {
+        this.error = 'Error al eliminar persona';
+      });
       throw new Error('Error al eliminar persona');
     } finally {
-      setLoading(false);
+      runInAction(() => {
+        this.loading = false;
+      });
     }
-  }, []);
-
-  return {
-    personas,
-    loading,
-    error,
-    loadPersonas,
-    getPersonaById,
-    createPersona,
-    updatePersona,
-    deletePersona,
-  };
-};
+  }
+}

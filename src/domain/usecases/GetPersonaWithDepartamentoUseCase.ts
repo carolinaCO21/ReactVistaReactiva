@@ -1,12 +1,16 @@
+import { inject, injectable } from 'inversify';
+import 'reflect-metadata';
+import { TYPES } from '../../di/types';
 import { PersonaWithDepartamentoDto } from '../dtos/PersonaWithDepartamentoDto';
 import { DepartamentoRepository } from '../repositories/DepartamentoRepository';
 import { PersonaRepository } from '../repositories/PersonaRepository';
 import { IGetPersonaWithDepartamentoUseCase } from './interfaces/IGetPersonaWithDepartamentoUseCase';
 
+@injectable()
 export class GetPersonaWithDepartamentoUseCase implements IGetPersonaWithDepartamentoUseCase {
   constructor(
-    private personaRepository: PersonaRepository,
-    private departamentoRepository: DepartamentoRepository
+    @inject(TYPES.PersonaRepository) private personaRepository: PersonaRepository,
+    @inject(TYPES.DepartamentoRepository) private departamentoRepository: DepartamentoRepository
   ) {}
 
   async execute(id: number): Promise<PersonaWithDepartamentoDto> {

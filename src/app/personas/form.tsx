@@ -2,23 +2,22 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  BackHandler,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    BackHandler,
+    Modal,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useDepartamentoViewModel, usePersonaViewModel } from '../../di/useViewModel';
 import { Departamento } from '../../domain/models/Departamento';
 import { Persona } from '../../domain/models/Persona';
-import { useDepartamentoViewModel } from '../../presentation/viewmodels/DepartamentoViewModel';
-import { usePersonaViewModel } from '../../presentation/viewmodels/PersonaViewModel';
 import { Toast } from '../../utils/Toast';
 import { useToast } from '../../utils/useToast';
 
@@ -55,7 +54,7 @@ export default function PersonaFormRoute() {
   const [departamentos, setDepartamentos] = useState<Departamento[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
 
-  const { getPersonaById, createPersona, updatePersona } = usePersonaViewModel();
+  const personaViewModel = usePersonaViewModel();
   const departamentoViewModel = useDepartamentoViewModel();
   const { toastVisible, toastMessage, toastType, showToast, hideToast } = useToast();
 
@@ -88,7 +87,7 @@ export default function PersonaFormRoute() {
     
     setLoading(true);
     try {
-      const fullPersona = await getPersonaById(personaParam.id);
+      const fullPersona = await personaViewModel.getPersonaById(personaParam.id);
       setPersona(fullPersona);
       setNombre(fullPersona.nombre);
       setApellido(fullPersona.apellido);
@@ -154,9 +153,9 @@ export default function PersonaFormRoute() {
 
       if (isEditing && persona) {
         personaData.id = persona.id;
-        await updatePersona(persona.id, personaData);
+        await personaViewModel.updatePersona(persona.id, personaData);
         
-        const updatedPersona = await getPersonaById(persona.id);
+        const updatedPersona = await personaViewModel.getPersonaById(persona.id);
         
         showToast('Persona actualizada correctamente', 'success');
         Alert.alert('Éxito', 'Persona actualizada correctamente', [
@@ -168,7 +167,7 @@ export default function PersonaFormRoute() {
           }
         ]);
       } else {
-        await createPersona(personaData);
+        await personaViewModel.createPersona(personaData);
         showToast('Persona creada correctamente', 'success');
         Alert.alert('Éxito', 'Persona creada correctamente', [
           {

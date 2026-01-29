@@ -14,5 +14,8 @@ export const TYPES = {
   CreateDepartamentoUseCase: Symbol.for('CreateDepartamentoUseCase'),
   UpdateDepartamentoUseCase: Symbol.for('UpdateDepartamentoUseCase'),
   DeleteDepartamentoUseCase: Symbol.for('DeleteDepartamentoUseCase'),
-  AdivinaDepartamentoUseCase: Symbol.for('AdivinaDepartamentoUseCase'),
+
+  // ViewModels
+  DepartamentoViewModel: Symbol.for('DepartamentoViewModel'),
+  PersonaViewModel: Symbol.for('PersonaViewModel'),
 };

@@ -1,9 +1,15 @@
+import { inject, injectable } from 'inversify';
+import 'reflect-metadata';
+import { TYPES } from '../../di/types';
 import { Persona } from '../models/Persona';
 import { PersonaRepository } from '../repositories/PersonaRepository';
 import { IGetAllPersonasUseCase } from './interfaces/IGetAllPersonasUseCase';
 
+@injectable()
 export class GetAllPersonasUseCase implements IGetAllPersonasUseCase {
-  constructor(private personaRepository: PersonaRepository) {}
+  constructor(
+    @inject(TYPES.PersonaRepository) private personaRepository: PersonaRepository
+  ) {}
 
   async execute(): Promise<Persona[]> {
     const personas = await this.personaRepository.getAll();

@@ -1,132 +1,135 @@
-import { useCallback, useState } from 'react';
-import { container } from '../../di/Container';
+import { inject, injectable } from 'inversify';
+import { makeAutoObservable, runInAction } from 'mobx';
+import 'reflect-metadata';
+import { TYPES } from '../../di/types';
 import { Departamento } from '../../domain/models/Departamento';
+import { ICreateDepartamentoUseCase } from '../../domain/usecases/interfaces/ICreateDepartamentoUseCase';
+import { IDeleteDepartamentoUseCase } from '../../domain/usecases/interfaces/IDeleteDepartamentoUseCase';
+import { IGetAllDepartamentosUseCase } from '../../domain/usecases/interfaces/IGetAllDepartamentosUseCase';
+import { IGetDepartamentoByIdUseCase } from '../../domain/usecases/interfaces/IGetDepartamentoByIdUseCase';
+import { IUpdateDepartamentoUseCase } from '../../domain/usecases/interfaces/IUpdateDepartamentoUseCase';
 
 /**
- * Hook personalizado para gestión de Departamentos
- * Maneja estado de UI y coordina llamadas a Use Cases
+ * ViewModel para gestión de Departamentos
+ * Clase MobX reactiva con estado observable
  */
-export const useDepartamentoViewModel = () => {
-  const [departamentos, setDepartamentos] = useState<Departamento[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+@injectable()
+export class DepartamentoViewModel {
+  departamentos: Departamento[] = [];
+  loading = false;
+  error: string | null = null;
 
-  const loadDepartamentos = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  constructor(
+    @inject(TYPES.GetAllDepartamentosUseCase) private getAllDepartamentosUseCase: IGetAllDepartamentosUseCase,
+    @inject(TYPES.GetDepartamentoByIdUseCase) private getDepartamentoByIdUseCase: IGetDepartamentoByIdUseCase,
+    @inject(TYPES.CreateDepartamentoUseCase) private createDepartamentoUseCase: ICreateDepartamentoUseCase,
+    @inject(TYPES.UpdateDepartamentoUseCase) private updateDepartamentoUseCase: IUpdateDepartamentoUseCase,
+    @inject(TYPES.DeleteDepartamentoUseCase) private deleteDepartamentoUseCase: IDeleteDepartamentoUseCase
+  ) {
+    makeAutoObservable(this);
+  }
+
+  async loadDepartamentos(): Promise<void> {
+    this.loading = true;
+    this.error = null;
     try {
-      const data = await container.getAllDepartamentosUseCase.execute();
+      const data = await this.getAllDepartamentosUseCase.execute();
       console.log('ViewModel received departamentos:', data.length);
-      setDepartamentos(data);
+      runInAction(() => {
+        this.departamentos = data;
+      });
     } catch (err) {
       console.log('Error loading departamentos:', err);
-      setError('Error al cargar departamentos');
-      setDepartamentos([]);
+      runInAction(() => {
+        this.error = 'Error al cargar departamentos';
+        this.departamentos = [];
+      });
     } finally {
-      setLoading(false);
+      runInAction(() => {
+        this.loading = false;
+      });
     }
-  }, []);
+  }
 
-  const getDepartamentoById = useCallback(async (id: number): Promise<Departamento> => {
-    const dept = await container.getDepartamentoByIdUseCase.execute(id);
+  async getDepartamentoById(id: number): Promise<Departamento> {
+    const dept = await this.getDepartamentoByIdUseCase.execute(id);
     return {
       id: dept.id,
       nombre: dept.nombre,
     };
-  }, []);
+  }
 
-  const createDepartamento = useCallback(async (departamento: Omit<Departamento, 'id'>) => {
-    setLoading(true);
-    setError(null);
+  async createDepartamento(departamento: Omit<Departamento, 'id'>): Promise<Departamento> {
+    this.loading = true;
+    this.error = null;
     try {
-      const created = await container.createDepartamentoUseCase.execute(departamento);
-      // Obtener el departamento completo con todos sus datos
-      const fullDepartamento = await container.getDepartamentoByIdUseCase.execute(created.id);
+      const created = await this.createDepartamentoUseCase.execute(departamento);
+      const fullDepartamento = await this.getDepartamentoByIdUseCase.execute(created.id);
       const newDept: Departamento = {
         id: fullDepartamento.id,
         nombre: fullDepartamento.nombre,
       };
-      setDepartamentos(prev => {
-        const next: Departamento[] = [];
-        for (let i = 0; i < prev.length; i++) {
-          const d = prev[i];
-          next.push({ id: d.id, nombre: d.nombre });
-        }
-        next.push(newDept);
-        return next;
+      runInAction(() => {
+        this.departamentos = [...this.departamentos, newDept];
       });
       return newDept;
     } catch {
-      setError('Error al crear departamento');
-      return Promise.reject(new Error('Error al crear departamento'));
+      runInAction(() => {
+        this.error = 'Error al crear departamento';
+      });
+      throw new Error('Error al crear departamento');
     } finally {
-      setLoading(false);
+      runInAction(() => {
+        this.loading = false;
+      });
     }
-  }, []);
+  }
 
-  const updateDepartamento = useCallback(async (id: number, departamento: Partial<Departamento>) => {
-    setLoading(true);
-    setError(null);
+  async updateDepartamento(id: number, departamento: Partial<Departamento>): Promise<Departamento> {
+    this.loading = true;
+    this.error = null;
     try {
-      await container.updateDepartamentoUseCase.execute(id, departamento);
-      // Obtener el departamento actualizado completo con todos sus datos
-      const fullDepartamento = await container.getDepartamentoByIdUseCase.execute(id);
+      await this.updateDepartamentoUseCase.execute(id, departamento);
+      const fullDepartamento = await this.getDepartamentoByIdUseCase.execute(id);
       const updated: Departamento = {
         id: fullDepartamento.id,
         nombre: fullDepartamento.nombre,
       };
-      setDepartamentos(prev => {
-        const next: Departamento[] = [];
-        for (let i = 0; i < prev.length; i++) {
-          const d = prev[i];
-          if (d.id === id) {
-            next.push(updated);
-          } else {
-            next.push({ id: d.id, nombre: d.nombre });
-          }
-        }
-        return next;
+      runInAction(() => {
+        this.departamentos = this.departamentos.map(d => 
+          d.id === id ? updated : d
+        );
       });
       return updated;
     } catch {
-      setError('Error al actualizar departamento');
-      return Promise.reject(new Error('Error al actualizar departamento'));
+      runInAction(() => {
+        this.error = 'Error al actualizar departamento';
+      });
+      throw new Error('Error al actualizar departamento');
     } finally {
-      setLoading(false);
+      runInAction(() => {
+        this.loading = false;
+      });
     }
-  }, []);
+  }
 
-  const deleteDepartamento = useCallback(async (id: number) => {
-    setLoading(true);
-    setError(null);
+  async deleteDepartamento(id: number): Promise<void> {
+    this.loading = true;
+    this.error = null;
     try {
-      await container.deleteDepartamentoUseCase.execute(id);
-      setDepartamentos(prev => {
-        const next: Departamento[] = [];
-        for (let i = 0; i < prev.length; i++) {
-          const d = prev[i];
-          if (d.id !== id) {
-            next.push({ id: d.id, nombre: d.nombre });
-          }
-        }
-        return next;
+      await this.deleteDepartamentoUseCase.execute(id);
+      runInAction(() => {
+        this.departamentos = this.departamentos.filter(d => d.id !== id);
       });
     } catch {
-      setError('Error al eliminar departamento');
-      return Promise.reject(new Error('Error al eliminar departamento'));
+      runInAction(() => {
+        this.error = 'Error al eliminar departamento';
+      });
+      throw new Error('Error al eliminar departamento');
     } finally {
-      setLoading(false);
+      runInAction(() => {
+        this.loading = false;
+      });
     }
-  }, []);
-
-  return {
-    departamentos,
-    loading,
-    error,
-    loadDepartamentos,
-    getDepartamentoById,
-    createDepartamento,
-    updateDepartamento,
-    deleteDepartamento,
-  };
-};
+  }
+}

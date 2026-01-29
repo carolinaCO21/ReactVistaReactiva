@@ -11,8 +11,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useDepartamentoViewModel } from '../../di/useViewModel';
 import { Departamento } from '../../domain/models/Departamento';
-import { useDepartamentoViewModel } from '../../presentation/viewmodels/DepartamentoViewModel';
 import { createShadow } from '../../utils/shadowStyles';
 
 export default function DepartamentoDetailsPage() {
@@ -29,7 +29,7 @@ export default function DepartamentoDetailsPage() {
 
   const [departamento, setDepartamento] = useState<Departamento | null>(null);
   const [loading, setLoading] = useState(true);
-  const { getDepartamentoById } = useDepartamentoViewModel();
+  const viewModel = useDepartamentoViewModel();
 
   useFocusEffect(
     useCallback(() => {
@@ -58,7 +58,7 @@ export default function DepartamentoDetailsPage() {
     
     setLoading(true);
     try {
-      const fullDepartamento = await getDepartamentoById(departamentoParam.id);
+      const fullDepartamento = await viewModel.getDepartamentoById(departamentoParam.id);
       setDepartamento(fullDepartamento);
     } catch {
       // Error loading

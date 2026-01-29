@@ -1,18 +1,18 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
-  BackHandler,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Alert,
+    BackHandler,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useDepartamentoViewModel } from '../../di/useViewModel';
 import { Departamento } from '../../domain/models/Departamento';
-import { useDepartamentoViewModel } from '../../presentation/viewmodels/DepartamentoViewModel';
 import { Toast } from '../../utils/Toast';
 import { useToast } from '../../utils/useToast';
 
@@ -33,7 +33,7 @@ export default function DepartamentoFormRoute() {
   const [nombre, setNombre] = useState(departamento?.nombre || '');
   const [loading, setLoading] = useState(false);
 
-  const { createDepartamento, updateDepartamento } = useDepartamentoViewModel();
+  const viewModel = useDepartamentoViewModel();
   const { toastVisible, toastMessage, toastType, showToast, hideToast } = useToast();
 
   useFocusEffect(
@@ -63,11 +63,11 @@ export default function DepartamentoFormRoute() {
       };
 
       if (isEditing && departamento) {
-        await updateDepartamento(departamento.id, departamentoData);
+        await viewModel.updateDepartamento(departamento.id, departamentoData);
         Alert.alert('Éxito', 'Departamento actualizado correctamente');
         showToast('Departamento actualizado correctamente', 'success');
       } else {
-        await createDepartamento(departamentoData);
+        await viewModel.createDepartamento(departamentoData);
         Alert.alert('Éxito', 'Departamento creado correctamente');
         showToast('Departamento creado correctamente', 'success');
       }

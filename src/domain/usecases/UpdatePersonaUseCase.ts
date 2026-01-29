@@ -1,10 +1,16 @@
+import { inject, injectable } from 'inversify';
+import 'reflect-metadata';
+import { TYPES } from '../../di/types';
 import { Persona } from '../models/Persona';
 import { PersonaRepository } from '../repositories/PersonaRepository';
 import { validarFechaNacimiento } from '../validators/PersonaValidator';
 import { IUpdatePersonaUseCase } from './interfaces/IUpdatePersonaUseCase';
 
+@injectable()
 export class UpdatePersonaUseCase implements IUpdatePersonaUseCase {
-  constructor(private personaRepository: PersonaRepository) {}
+  constructor(
+    @inject(TYPES.PersonaRepository) private personaRepository: PersonaRepository
+  ) {}
 
   async execute(id: number, persona: Partial<Persona>): Promise<Persona> {
     // Validar fecha de nacimiento si existe

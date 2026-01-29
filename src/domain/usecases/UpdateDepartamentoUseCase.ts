@@ -1,9 +1,15 @@
+import { inject, injectable } from 'inversify';
+import 'reflect-metadata';
+import { TYPES } from '../../di/types';
 import { Departamento } from '../models/Departamento';
 import { DepartamentoRepository } from '../repositories/DepartamentoRepository';
 import { IUpdateDepartamentoUseCase } from './interfaces/IUpdateDepartamentoUseCase';
 
+@injectable()
 export class UpdateDepartamentoUseCase implements IUpdateDepartamentoUseCase {
-  constructor(private departamentoRepository: DepartamentoRepository) {}
+  constructor(
+    @inject(TYPES.DepartamentoRepository) private departamentoRepository: DepartamentoRepository
+  ) {}
 
   async execute(id: number, departamento: Partial<Departamento>): Promise<Departamento> {
     // Aquí se podría agregar validaciones de negocio

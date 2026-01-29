@@ -1,36 +1,38 @@
 import { HeaderBackButton } from '@react-navigation/elements';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { observer } from 'mobx-react-lite';
 import React, { useCallback } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  BackHandler,
-  FlatList,
-  Image,
-  Platform,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    ActivityIndicator,
+    Alert,
+    BackHandler,
+    FlatList,
+    Image,
+    Platform,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { usePersonaViewModel } from '../../di/useViewModel';
 import { PersonaWithDepartamentoDto } from '../../domain/dtos/PersonaWithDepartamentoDto';
-import { usePersonaViewModel } from '../../presentation/viewmodels/PersonaViewModel';
 import { createShadow } from '../../utils/shadowStyles';
 import { Toast } from '../../utils/Toast';
 import { useToast } from '../../utils/useToast';
 
-export default function PersonasScreen() {
+const PersonasScreen = observer(function PersonasScreen() {
   const router = useRouter();
-  const { personas, loading, error, loadPersonas, deletePersona } = usePersonaViewModel();
+  const viewModel = usePersonaViewModel();
+  const { personas, loading, error } = viewModel;
   const [selectionMode, setSelectionMode] = React.useState(false);
   const [selectedIds, setSelectedIds] = React.useState<Set<number>>(new Set());
   const { toastVisible, toastMessage, toastType, showToast, hideToast } = useToast();
 
 useFocusEffect(
   useCallback(() => {
-    loadPersonas();
-  }, [loadPersonas])
+    viewModel.loadPersonas();
+  }, [viewModel])
 );
 
   const toggleSelection = (id: number) => {
@@ -60,7 +62,7 @@ useFocusEffect(
     const doDelete = async () => {
       try {
         for (const id of Array.from(selectedIds)) {
-          await deletePersona(id);
+          await viewModel.deletePersona(id);
         }
         showToast(`${count} ${plural} eliminada(s) correctamente`, 'success');
         cancelSelection();
@@ -228,7 +230,7 @@ useFocusEffect(
           {error && (
             <View style={styles.errorContainer}>
               <Text style={styles.error}>{error}</Text>
-              <TouchableOpacity onPress={loadPersonas} style={styles.retryButton}>
+              <TouchableOpacity onPress={() => viewModel.loadPersonas()} style={styles.retryButton}>
                 <Text style={styles.retryText}>Reintentar</Text>
               </TouchableOpacity>
             </View>
@@ -239,7 +241,7 @@ useFocusEffect(
             keyExtractor={(item) => item.id.toString()}
             contentContainerStyle={personas.length === 0 ? styles.emptyList : styles.list}
             refreshing={loading}
-            onRefresh={loadPersonas}
+            onRefresh={() => viewModel.loadPersonas()}
             ListEmptyComponent={
               !loading ? (
                 <View style={styles.emptyContainer}>
@@ -252,7 +254,7 @@ useFocusEffect(
       </SafeAreaView>
     </>
   );
-}
+});
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -435,3 +437,5 @@ const styles = StyleSheet.create({
     color: '#999',
   },
 });
+
+export default PersonasScreen;

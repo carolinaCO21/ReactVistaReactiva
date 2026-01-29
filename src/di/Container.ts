@@ -1,86 +1,70 @@
-import { PersonaRepository } from '../domain/repositories/PersonaRepository';
-import { DepartamentoRepository } from '../domain/repositories/DepartamentoRepository';
-import { PersonaRepositoryImpl } from '../data/repositories/PersonaRepositoryImpl';
+import { Container } from 'inversify';
+import 'reflect-metadata';
+import { TYPES } from './types';
+
+// Repositories
 import { DepartamentoRepositoryImpl } from '../data/repositories/DepartamentoRepositoryImpl';
+import { PersonaRepositoryImpl } from '../data/repositories/PersonaRepositoryImpl';
+import { DepartamentoRepository } from '../domain/repositories/DepartamentoRepository';
+import { PersonaRepository } from '../domain/repositories/PersonaRepository';
 
 // UseCase Interfaces
-import { IGetAllPersonasUseCase } from '../domain/usecases/interfaces/IGetAllPersonasUseCase';
-import { IGetPersonaWithDepartamentoUseCase } from '../domain/usecases/interfaces/IGetPersonaWithDepartamentoUseCase';
+
+import { ICreateDepartamentoUseCase } from '../domain/usecases/interfaces/ICreateDepartamentoUseCase';
 import { ICreatePersonaUseCase } from '../domain/usecases/interfaces/ICreatePersonaUseCase';
-import { IUpdatePersonaUseCase } from '../domain/usecases/interfaces/IUpdatePersonaUseCase';
+import { IDeleteDepartamentoUseCase } from '../domain/usecases/interfaces/IDeleteDepartamentoUseCase';
 import { IDeletePersonaUseCase } from '../domain/usecases/interfaces/IDeletePersonaUseCase';
 import { IGetAllDepartamentosUseCase } from '../domain/usecases/interfaces/IGetAllDepartamentosUseCase';
+import { IGetAllPersonasUseCase } from '../domain/usecases/interfaces/IGetAllPersonasUseCase';
 import { IGetDepartamentoByIdUseCase } from '../domain/usecases/interfaces/IGetDepartamentoByIdUseCase';
-import { ICreateDepartamentoUseCase } from '../domain/usecases/interfaces/ICreateDepartamentoUseCase';
+import { IGetPersonaWithDepartamentoUseCase } from '../domain/usecases/interfaces/IGetPersonaWithDepartamentoUseCase';
 import { IUpdateDepartamentoUseCase } from '../domain/usecases/interfaces/IUpdateDepartamentoUseCase';
-import { IDeleteDepartamentoUseCase } from '../domain/usecases/interfaces/IDeleteDepartamentoUseCase';
-import { IAdivinaDepartamentoUseCase } from '../domain/usecases/interfaces/IAdivinaDepartamentoUseCase';
+import { IUpdatePersonaUseCase } from '../domain/usecases/interfaces/IUpdatePersonaUseCase';
 
 // UseCase Implementations
-import { GetAllPersonasUseCase } from '../domain/usecases/GetAllPersonasUseCase';
-import { GetPersonaWithDepartamentoUseCase } from '../domain/usecases/GetPersonaWithDepartamentoUseCase';
+
+import { CreateDepartamentoUseCase } from '../domain/usecases/CreateDepartamentoUseCase';
 import { CreatePersonaUseCase } from '../domain/usecases/CreatePersonaUseCase';
-import { UpdatePersonaUseCase } from '../domain/usecases/UpdatePersonaUseCase';
+import { DeleteDepartamentoUseCase } from '../domain/usecases/DeleteDepartamentoUseCase';
 import { DeletePersonaUseCase } from '../domain/usecases/DeletePersonaUseCase';
 import { GetAllDepartamentosUseCase } from '../domain/usecases/GetAllDepartamentosUseCase';
+import { GetAllPersonasUseCase } from '../domain/usecases/GetAllPersonasUseCase';
 import { GetDepartamentoByIdUseCase } from '../domain/usecases/GetDepartamentoByIdUseCase';
-import { CreateDepartamentoUseCase } from '../domain/usecases/CreateDepartamentoUseCase';
+import { GetPersonaWithDepartamentoUseCase } from '../domain/usecases/GetPersonaWithDepartamentoUseCase';
 import { UpdateDepartamentoUseCase } from '../domain/usecases/UpdateDepartamentoUseCase';
-import { DeleteDepartamentoUseCase } from '../domain/usecases/DeleteDepartamentoUseCase';
-import { AdivinaDepartamentoUseCase } from '../domain/usecases/AdivinaDepartamentoUseCase';
+import { UpdatePersonaUseCase } from '../domain/usecases/UpdatePersonaUseCase';
+
+// ViewModels
+
+import { DepartamentoViewModel } from '../presentation/viewmodels/DepartamentoViewModel';
+import { PersonaViewModel } from '../presentation/viewmodels/PersonaViewModel';
 
 /**
- * Container de Inyección de Dependencias
- * Expone interfaces para cumplir con el Principio de Inversión de Dependencias (DIP)
+ * Container de Inversify para Inyección de Dependencias
+ * Configura bindings entre interfaces y sus implementaciones
  */
-class DependencyContainer {
-  // Repositories (privados - implementaciones concretas)
-  private personaRepository: PersonaRepository;
-  private departamentoRepository: DepartamentoRepository;
+const container = new Container();
 
-  // UseCases (públicos - interfaces para desacoplamiento)
-  public getAllPersonasUseCase: IGetAllPersonasUseCase;
-  public getPersonaWithDepartamentoUseCase: IGetPersonaWithDepartamentoUseCase;
-  public createPersonaUseCase: ICreatePersonaUseCase;
-  public updatePersonaUseCase: IUpdatePersonaUseCase;
-  public deletePersonaUseCase: IDeletePersonaUseCase;
-  
-  public getAllDepartamentosUseCase: IGetAllDepartamentosUseCase;
-  public getDepartamentoByIdUseCase: IGetDepartamentoByIdUseCase;
-  public createDepartamentoUseCase: ICreateDepartamentoUseCase;
-  public updateDepartamentoUseCase: IUpdateDepartamentoUseCase;
-  public deleteDepartamentoUseCase: IDeleteDepartamentoUseCase;
-  
-  public adivinaDepartamentoUseCase: IAdivinaDepartamentoUseCase;
+// Bind Repositories (Singleton - una instancia compartida)
+container.bind<PersonaRepository>(TYPES.PersonaRepository).to(PersonaRepositoryImpl).inSingletonScope();
+container.bind<DepartamentoRepository>(TYPES.DepartamentoRepository).to(DepartamentoRepositoryImpl).inSingletonScope();
 
-  constructor() {
-    // 1. Inicializar Repositorios (implementaciones concretas)
-    this.personaRepository = new PersonaRepositoryImpl();
-    this.departamentoRepository = new DepartamentoRepositoryImpl();
+// Bind UseCases (Singleton - reutilizables)
+container.bind<IGetAllPersonasUseCase>(TYPES.GetAllPersonasUseCase).to(GetAllPersonasUseCase).inSingletonScope();
+container.bind<IGetPersonaWithDepartamentoUseCase>(TYPES.GetPersonaWithDepartamentoUseCase).to(GetPersonaWithDepartamentoUseCase).inSingletonScope();
+container.bind<ICreatePersonaUseCase>(TYPES.CreatePersonaUseCase).to(CreatePersonaUseCase).inSingletonScope();
+container.bind<IUpdatePersonaUseCase>(TYPES.UpdatePersonaUseCase).to(UpdatePersonaUseCase).inSingletonScope();
+container.bind<IDeletePersonaUseCase>(TYPES.DeletePersonaUseCase).to(DeletePersonaUseCase).inSingletonScope();
 
-    // 2. Inicializar UseCases (asignados a interfaces)
-    this.getAllPersonasUseCase = new GetAllPersonasUseCase(this.personaRepository);
-    this.getPersonaWithDepartamentoUseCase = new GetPersonaWithDepartamentoUseCase(
-      this.personaRepository,
-      this.departamentoRepository
-    );
-    this.createPersonaUseCase = new CreatePersonaUseCase(this.personaRepository);
-    this.updatePersonaUseCase = new UpdatePersonaUseCase(this.personaRepository);
-    this.deletePersonaUseCase = new DeletePersonaUseCase(this.personaRepository);
-    
-    this.getAllDepartamentosUseCase = new GetAllDepartamentosUseCase(this.departamentoRepository);
-    this.getDepartamentoByIdUseCase = new GetDepartamentoByIdUseCase(this.departamentoRepository);
-    this.createDepartamentoUseCase = new CreateDepartamentoUseCase(this.departamentoRepository);
-    this.updateDepartamentoUseCase = new UpdateDepartamentoUseCase(this.departamentoRepository);
-    this.deleteDepartamentoUseCase = new DeleteDepartamentoUseCase(this.departamentoRepository);
-    
-    this.adivinaDepartamentoUseCase = new AdivinaDepartamentoUseCase(
-      this.personaRepository,
-      this.departamentoRepository
-    );
-  }
+container.bind<IGetAllDepartamentosUseCase>(TYPES.GetAllDepartamentosUseCase).to(GetAllDepartamentosUseCase).inSingletonScope();
+container.bind<IGetDepartamentoByIdUseCase>(TYPES.GetDepartamentoByIdUseCase).to(GetDepartamentoByIdUseCase).inSingletonScope();
+container.bind<ICreateDepartamentoUseCase>(TYPES.CreateDepartamentoUseCase).to(CreateDepartamentoUseCase).inSingletonScope();
+container.bind<IUpdateDepartamentoUseCase>(TYPES.UpdateDepartamentoUseCase).to(UpdateDepartamentoUseCase).inSingletonScope();
+container.bind<IDeleteDepartamentoUseCase>(TYPES.DeleteDepartamentoUseCase).to(DeleteDepartamentoUseCase).inSingletonScope();
 
-}
+// Bind ViewModels (Transient - nueva instancia por pantalla)
+container.bind<DepartamentoViewModel>(TYPES.DepartamentoViewModel).to(DepartamentoViewModel).inTransientScope();
+container.bind<PersonaViewModel>(TYPES.PersonaViewModel).to(PersonaViewModel).inTransientScope();
 
-// Exportar instancia singleton del container
-export const container = new DependencyContainer();
+export { container };
+

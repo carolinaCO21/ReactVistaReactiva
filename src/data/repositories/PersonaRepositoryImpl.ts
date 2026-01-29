@@ -1,7 +1,10 @@
+import { injectable } from 'inversify';
+import 'reflect-metadata';
 import { Persona } from '../../domain/models/Persona';
 import { PersonaRepository } from '../../domain/repositories/PersonaRepository';
 import { apiDataSource } from '../datasources/ApiDataSource';
 
+@injectable()
 export class PersonaRepositoryImpl implements PersonaRepository {
   async getAll(): Promise<Persona[]> {
     return await apiDataSource.getAllPersonas();
